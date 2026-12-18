@@ -2,8 +2,8 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  cadastrar_video.php
 //  — GET  : renderiza o formulário HTML normalmente
-//  — POST com url_previa definido (fase AJAX): devolve JSON puro
-//  — POST sem url_previa (submissão directa, fallback): renderiza HTML
+//  — POST com previa_public_id (fase AJAX): devolve JSON puro
+//  — POST sem previa_public_id (submissão directa, fallback): renderiza HTML
 // ════════════════════════════════════════════════════════════════════════════
 
 include "verifica_login.php";
@@ -16,8 +16,7 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
 
 if (!isset($_SESSION['usuario'])) {
-    // Se for pedido AJAX responde em JSON; caso contrário redireciona
-    if (!empty($_POST['url_previa'])) {
+    if (!empty($_POST['previa_public_id'])) {
         header('Content-Type: application/json');
         echo json_encode(['status' => 'erro', 'mensagem' => 'Sessão expirada. Faça login novamente.']);
         exit;
@@ -29,7 +28,6 @@ if (!isset($_SESSION['usuario'])) {
 $usuario = $_SESSION['usuario'];
 
 // ── Detectar se é chamada AJAX (fase 3) ──────────────────────────────────────
-// ── CORRIGIDO ──
 $is_ajax = $_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['previa_public_id']);
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -38,67 +36,51 @@ $is_ajax = $_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['previa_public_
 if ($is_ajax) {
     header('Content-Type: application/json');
 
-    // Recolher dados recebidos (para debug em caso de erro)
     $dados_recebidos = [
-        'nome_video'   => $_POST['nome_video']   ?? null,
-        'descricao'    => $_POST['descricao']    ?? null,
-        'preco'        => $_POST['preco']        ?? null,
-        'duracao'      => $_POST['duracao']      ?? null,
-        'categorias'   => $_POST['categorias']   ?? [],
-        'url_previa'   => $_POST['url_previa']   ?? null,
-        'url_imagem'   => $_POST['url_imagem']   ?? null,
-        'id_usuario'   => $usuario['id_usuario'] ?? null,
+        'nome_video'       => $_POST['nome_video']       ?? null,
+        'descricao'        => $_POST['descricao']        ?? null,
+        'preco'            => $_POST['preco']            ?? null,
+        'duracao'          => $_POST['duracao']          ?? null,
+        'categorias'       => $_POST['categorias']       ?? [],
+        'previa_public_id' => $_POST['previa_public_id'] ?? null,
+        'imagem_public_id' => $_POST['imagem_public_id'] ?? null,
+        'id_usuario'       => $usuario['id_usuario']     ?? null,
     ];
 
     $nome_video              = trim($_POST['nome_video']  ?? '');
     $descricao               = trim($_POST['descricao']   ?? '');
-    $preco                   = floatval($_POST['preco']   ?? 0);
+    $preco                   = floatval(str_replace(',', '.', $_POST['preco'] ?? '0'));
     $duracao_raw             = trim($_POST['duracao']     ?? '');
     $duracao                 = $duracao_raw !== '' ? $duracao_raw : null;
     $categorias_selecionadas = $_POST['categorias']       ?? [];
+
     $previa_public_id = trim($_POST['previa_public_id'] ?? '');
-    $previa_iv         = trim($_POST['previa_iv']        ?? '');
-    $previa_key_enc    = trim($_POST['previa_key_enc']   ?? '');
-    $previa_mime       = trim($_POST['previa_mime']      ?? '') ?: null;
-    $previa_tamanho    = trim($_POST['previa_tamanho']   ?? '') ?: null;
+    $previa_iv        = trim($_POST['previa_iv']        ?? '');
+    $previa_key_enc   = trim($_POST['previa_key_enc']   ?? '');
+    $previa_mime      = trim($_POST['previa_mime']      ?? '') ?: null;
+    $previa_tamanho   = trim($_POST['previa_tamanho']   ?? '') ?: null;
 
     $imagem_public_id = trim($_POST['imagem_public_id'] ?? '');
-    $imagem_iv         = trim($_POST['imagem_iv']        ?? '');
-    $imagem_key_enc    = trim($_POST['imagem_key_enc']   ?? '');
-    $imagem_mime       = trim($_POST['imagem_mime']      ?? '') ?: null;
-    $imagem_tamanho    = trim($_POST['imagem_tamanho']   ?? '') ?: null;
+    $imagem_iv        = trim($_POST['imagem_iv']        ?? '');
+    $imagem_key_enc   = trim($_POST['imagem_key_enc']   ?? '');
+    $imagem_mime      = trim($_POST['imagem_mime']      ?? '') ?: null;
+    $imagem_tamanho   = trim($_POST['imagem_tamanho']   ?? '') ?: null;
 
     // ── Validações ────────────────────────────────────────────────────────
     if ($nome_video === '') {
-        echo json_encode([
-            'status'   => 'erro',
-            'mensagem' => 'O nome do vídeo é obrigatório.',
-            'debug'    => $dados_recebidos,
-        ]);
+        echo json_encode(['status' => 'erro', 'mensagem' => 'O nome do vídeo é obrigatório.', 'debug' => $dados_recebidos]);
         exit;
     }
     if (empty($categorias_selecionadas)) {
-        echo json_encode([
-            'status'   => 'erro',
-            'mensagem' => 'Selecione pelo menos uma categoria.',
-            'debug'    => $dados_recebidos,
-        ]);
+        echo json_encode(['status' => 'erro', 'mensagem' => 'Selecione pelo menos uma categoria.', 'debug' => $dados_recebidos]);
         exit;
     }
-if ($previa_public_id === '' || $previa_iv === '' || $previa_key_enc === '') {
-        echo json_encode([
-            'status'   => 'erro',
-            'mensagem' => 'Os dados da prévia não foram recebidos corretamente. Tente novamente.',
-            'debug'    => $dados_recebidos,
-        ]);
+    if ($previa_public_id === '' || $previa_iv === '' || $previa_key_enc === '') {
+        echo json_encode(['status' => 'erro', 'mensagem' => 'Os dados da prévia não foram recebidos corretamente. Tente novamente.', 'debug' => $dados_recebidos]);
         exit;
     }
     if ($imagem_public_id === '' || $imagem_iv === '' || $imagem_key_enc === '') {
-        echo json_encode([
-            'status'   => 'erro',
-            'mensagem' => 'Os dados da imagem não foram recebidos corretamente. Tente novamente.',
-            'debug'    => $dados_recebidos,
-        ]);
+        echo json_encode(['status' => 'erro', 'mensagem' => 'Os dados da imagem não foram recebidos corretamente. Tente novamente.', 'debug' => $dados_recebidos]);
         exit;
     }
 
@@ -106,20 +88,20 @@ if ($previa_public_id === '' || $previa_iv === '' || $previa_key_enc === '') {
     try {
         $conexao->beginTransaction();
 
-$stmt_video = $conexao->prepare("
-    INSERT INTO video
-        (nome_video, descricao, preco, duracao, caminho_previa,
-         previa_public_id, previa_iv, previa_key_enc,
-         previa_mime, previa_tamanho_bytes, id_usuario)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    RETURNING id_video
-");
-$stmt_video->execute([
-    $nome_video, $descricao, $preco, $duracao,
-    $previa_public_id, $previa_public_id, $previa_iv, $previa_key_enc,
-    $previa_mime, $previa_tamanho,
-    $usuario['id_usuario'],
-]);
+        $stmt_video = $conexao->prepare("
+            INSERT INTO video
+                (nome_video, descricao, preco, duracao, caminho_previa,
+                 previa_public_id, previa_iv, previa_key_enc,
+                 previa_mime, previa_tamanho_bytes, id_usuario)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            RETURNING id_video
+        ");
+        $stmt_video->execute([
+            $nome_video, $descricao, $preco, $duracao,
+            $previa_public_id, $previa_public_id, $previa_iv, $previa_key_enc,
+            $previa_mime, $previa_tamanho,
+            $usuario['id_usuario'],
+        ]);
 
         $row      = $stmt_video->fetch(PDO::FETCH_ASSOC);
         $id_video = $row['id_video'] ?? null;
@@ -137,12 +119,12 @@ $stmt_video->execute([
         }
 
         // Imagem de destaque
-$conexao->prepare(
-    "INSERT INTO video_imagem
-        (id_video, caminho_imagem, imagem_public_id, imagem_iv, imagem_key_enc,
-         imagem_mime, imagem_tamanho_bytes, imagem_principal)
-     VALUES (?, ?, ?, ?, ?, ?, ?, true)"
-)->execute([$id_video, $imagem_public_id, $imagem_public_id, $imagem_iv, $imagem_key_enc, $imagem_mime, $imagem_tamanho]);
+        $conexao->prepare(
+            "INSERT INTO video_imagem
+                (id_video, caminho_imagem, imagem_public_id, imagem_iv, imagem_key_enc,
+                 imagem_mime, imagem_tamanho_bytes, imagem_principal)
+             VALUES (?, ?, ?, ?, ?, ?, ?, true)"
+        )->execute([$id_video, $imagem_public_id, $imagem_public_id, $imagem_iv, $imagem_key_enc, $imagem_mime, $imagem_tamanho]);
 
         $conexao->commit();
 
@@ -170,89 +152,16 @@ $conexao->prepare(
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-//  BLOCO HTML — GET ou POST de fallback (sem AJAX)
+//  BLOCO HTML — GET (o formulário agora só funciona com JavaScript, porque
+//  o upload é encriptado; não existe submissão directa sem JS)
 // ════════════════════════════════════════════════════════════════════════════
 
 $mensagem      = "";
 $tipo_mensagem = "info";
-$redirecionar  = false;
 
-// Categorias para o formulário
 $lista_categorias = $conexao
     ->query("SELECT id_categoria, nome_categoria FROM categoria ORDER BY nome_categoria")
     ->fetchAll();
-
-// POST de fallback (navegadores sem JS, por exemplo)
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-
-    $nome_video              = trim($_POST['nome_video']  ?? '');
-    $descricao               = trim($_POST['descricao']   ?? '');
-    $preco                   = floatval($_POST['preco']   ?? 0);
-    $duracao_raw             = trim($_POST['duracao']     ?? '');
-    $duracao                 = $duracao_raw !== '' ? $duracao_raw : null;
-    $categorias_selecionadas = $_POST['categorias']       ?? [];
-    $caminho_previa          = trim($_POST['url_previa']  ?? '');
-    $caminho_imagem          = trim($_POST['url_imagem']  ?? '');
-
-    if ($nome_video === '') {
-        $mensagem = "⚠️ O nome do vídeo é obrigatório.";
-        $tipo_mensagem = "error";
-    } elseif (empty($categorias_selecionadas)) {
-        $mensagem = "⚠️ Selecione pelo menos uma categoria.";
-        $tipo_mensagem = "error";
-    } elseif ($caminho_previa === '') {
-        $mensagem = "⚠️ A URL da prévia não foi recebida. Tente novamente.";
-        $tipo_mensagem = "error";
-    } elseif ($caminho_imagem === '') {
-        $mensagem = "⚠️ A URL da imagem não foi recebida. Tente novamente.";
-        $tipo_mensagem = "error";
-    } else {
-        try {
-            $conexao->beginTransaction();
-
-            $stmt_video = $conexao->prepare("
-                INSERT INTO video
-                    (nome_video, descricao, preco, duracao, caminho_previa, id_usuario)
-                VALUES (?, ?, ?, ?, ?, ?)
-                RETURNING id_video
-            ");
-            $stmt_video->execute([
-                $nome_video, $descricao, $preco, $duracao,
-                $caminho_previa, $usuario['id_usuario'],
-            ]);
-
-            $row      = $stmt_video->fetch(PDO::FETCH_ASSOC);
-            $id_video = $row['id_video'] ?? null;
-
-            if (empty($id_video)) {
-                throw new Exception("Não foi possível obter o id do vídeo após inserção.");
-            }
-
-            $stmt_cat = $conexao->prepare(
-                "INSERT INTO video_categoria (id_video, id_categoria) VALUES (?, ?)"
-            );
-            foreach ($categorias_selecionadas as $id_categoria) {
-                $stmt_cat->execute([$id_video, (int)$id_categoria]);
-            }
-
-            $conexao->prepare(
-                "INSERT INTO video_imagem (id_video, caminho_imagem, imagem_principal)
-                 VALUES (?, ?, true)"
-            )->execute([$id_video, $caminho_imagem]);
-
-            $conexao->commit();
-            $mensagem      = "✅ Vídeo cadastrado com sucesso!";
-            $tipo_mensagem = "success";
-            $redirecionar  = true;
-
-        } catch (Exception $e) {
-            if ($conexao->inTransaction()) $conexao->rollBack();
-            error_log("ERRO CADASTRO VIDEO: " . $e->getMessage());
-            $mensagem      = "❌ Erro ao gravar na base de dados: " . $e->getMessage();
-            $tipo_mensagem = "error";
-        }
-    }
-}
 ?>
 <!DOCTYPE html>
 <html lang="pt">
@@ -374,25 +283,22 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 <div class="form-group">
                     <label for="nome_video">Nome do Vídeo *</label>
-                    <input type="text" name="nome_video" id="nome_video"
-                           value="<?= htmlspecialchars($_POST['nome_video'] ?? '') ?>" required>
+                    <input type="text" name="nome_video" id="nome_video" required>
                 </div>
 
                 <div class="form-group">
                     <label for="descricao">Descrição</label>
-                    <textarea name="descricao" id="descricao" rows="4"><?= htmlspecialchars($_POST['descricao'] ?? '') ?></textarea>
+                    <textarea name="descricao" id="descricao" rows="4"></textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="preco">Preço (opcional)</label>
-                    <input type="number" name="preco" id="preco" step="0.01" min="0"
-                           value="<?= htmlspecialchars($_POST['preco'] ?? '0.00') ?>">
+                    <input type="number" name="preco" id="preco" step="0.01" min="0" value="0.00">
                 </div>
 
                 <div class="form-group">
                     <label for="duracao">Duração (HH:MM:SS)</label>
-                    <input type="text" name="duracao" id="duracao" placeholder="00:03:45"
-                           value="<?= htmlspecialchars($_POST['duracao'] ?? '') ?>">
+                    <input type="text" name="duracao" id="duracao" placeholder="00:03:45">
                 </div>
 
                 <div class="form-group">
@@ -402,8 +308,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             <div class="checkbox-item">
                                 <input type="checkbox" name="categorias[]"
                                        id="cat_<?= $cat['id_categoria'] ?>"
-                                       value="<?= $cat['id_categoria'] ?>"
-                                       <?= isset($_POST['categorias']) && in_array($cat['id_categoria'], $_POST['categorias']) ? 'checked' : '' ?>>
+                                       value="<?= $cat['id_categoria'] ?>">
                                 <label for="cat_<?= $cat['id_categoria'] ?>">
                                     <?= htmlspecialchars($cat['nome_categoria']) ?>
                                 </label>
@@ -507,10 +412,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         </div>
     </div>
 
-    <?php if ($redirecionar): ?>
-        <script>setTimeout(() => { window.location.href = 'gerenciar_videos.php'; }, 2000);</script>
-    <?php endif; ?>
-
     <script>
     // ════════════════════════════════════════════════════════
     //  DROP ZONES — pré-visualização local dos ficheiros
@@ -602,10 +503,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     // ════════════════════════════════════════════════════════
-    //  SUBMISSÃO EM 3 FASES:
-    //   1. Upload do vídeo  → upload_cloudinary.php
-    //   2. Upload da imagem → upload_cloudinary.php
-    //   3. Gravar metadados → cadastrar_video.php (devolve JSON)
+    //  SUBMISSÃO EM 3 FASES (+ fase 0 de diagnóstico)
+    //   0. Ping ao servidor     → upload_cloudinary.php?ping=1
+    //   1. Upload do vídeo      → upload_cloudinary.php
+    //   2. Upload da imagem     → upload_cloudinary.php
+    //   3. Gravar metadados     → cadastrar_video.php (JSON)
     // ════════════════════════════════════════════════════════
     document.getElementById('uploadForm').addEventListener('submit', async function (e) {
         e.preventDefault();
@@ -618,10 +520,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         const fileImagem = document.getElementById('imagem_destaque').files[0];
         const nomeVideo  = document.getElementById('nome_video').value.trim();
 
-        // Validações rápidas no cliente
         if (!nomeVideo)  { mostrarErroInline('⚠️ Por favor, preencha o nome do vídeo.'); return; }
         if (!filePrevia) { mostrarErroInline('⚠️ Por favor, selecione a prévia do vídeo.'); return; }
         if (!fileImagem) { mostrarErroInline('⚠️ Por favor, selecione a imagem de destaque.'); return; }
+        if (!form.querySelector('input[name="categorias[]"]:checked')) {
+            mostrarErroInline('⚠️ Selecione pelo menos uma categoria.'); return;
+        }
 
         overlay.classList.add('visible');
         submitBtn.disabled = true;
@@ -629,27 +533,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         resetOverlayBar('Imagem');
 
         try {
-            // // ── Fase 1: Upload do vídeo ──────────────────────────────────
-            // stepEl.textContent = 'Passo 1/3 — A enviar a prévia do vídeo…';
-            // const urlPrevia = await uploadComProgresso(filePrevia, 'video', 'Previa');
+            // ── Fase 0: o servidor está vivo e a sessão é válida? ────────
+            stepEl.textContent = 'A verificar ligação ao servidor…';
+            await pingServidor();
 
-            // // ── Fase 2: Upload da imagem ─────────────────────────────────
-            // stepEl.textContent = 'Passo 2/3 — A enviar a imagem de destaque…';
-            // const urlImagem = await uploadComProgresso(fileImagem, 'imagem', 'Imagem');
+            // ── Fase 0b: copiar os ficheiros para memória ────────────────
+            // No Android o Chrome pode perder o acesso ao ficheiro original
+            // (galeria / Google Fotos / ficheiro alterado) e o envio falha
+            // logo com "erro de rede". Uma cópia em memória evita isso.
+            stepEl.textContent = 'A preparar ficheiros…';
+            const blobPrevia = await copiarParaMemoria(filePrevia);
+            const blobImagem = await copiarParaMemoria(fileImagem);
 
-            // // ── Fase 3: Gravar na BD (resposta JSON) ─────────────────────
-            // stepEl.textContent = 'Passo 3/3 — A guardar na base de dados…';
-
-            // const formData = new FormData(form);
-            // formData.delete('video_previa');
-            // formData.delete('imagem_destaque');
-// ── Fase 1: Upload do vídeo ──────────────────────────────────
+            // ── Fase 1: Upload do vídeo ──────────────────────────────────
             stepEl.textContent = 'Passo 1/3 — A enviar a prévia do vídeo…';
-            const previaData = await uploadComProgresso(filePrevia, 'video', 'Previa');
+            const previaData = await uploadComRetry(blobPrevia, filePrevia.name, 'video', 'Previa');
 
             // ── Fase 2: Upload da imagem ─────────────────────────────────
             stepEl.textContent = 'Passo 2/3 — A enviar a imagem de destaque…';
-            const imagemData = await uploadComProgresso(fileImagem, 'imagem', 'Imagem');
+            const imagemData = await uploadComRetry(blobImagem, fileImagem.name, 'imagem', 'Imagem');
 
             // ── Fase 3: Gravar na BD (resposta JSON) ─────────────────────
             stepEl.textContent = 'Passo 3/3 — A guardar na base de dados…';
@@ -673,26 +575,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             const resp = await fetch(window.location.href, {
                 method: 'POST',
                 body: formData,
+                credentials: 'same-origin',
             });
 
-            // Garantir que a resposta existe
             if (!resp.ok) {
                 throw new Error(`Erro HTTP ${resp.status} ao gravar na base de dados.`);
             }
 
-            // Fazer parse do JSON — se falhar, mostrar o texto raw para diagnóstico
             let data;
             const rawText = await resp.text();
             try {
                 data = JSON.parse(rawText);
             } catch (_) {
-                // O servidor devolveu HTML em vez de JSON — mostrar os primeiros 300 chars
                 overlay.classList.remove('visible');
                 submitBtn.disabled = false;
                 mostrarErroInline(
                     '❌ Resposta inesperada do servidor (não é JSON). ' +
                     'Verifique os logs do Render. Início da resposta: ' +
-                    rawText.substring(0, 300).replace(/</g, '&lt;')
+                    rawText.substring(0, 300)
                 );
                 console.error('Resposta raw do servidor:', rawText);
                 return;
@@ -702,14 +602,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             submitBtn.disabled = false;
 
             if (data.status === 'ok') {
-                // ✅ Sucesso — mostrar mensagem e redirecionar
                 mostrarSucessoInline('✅ ' + (data.mensagem || 'Vídeo cadastrado com sucesso!'));
                 setTimeout(() => { window.location.href = 'gerenciar_videos.php'; }, 2000);
             } else {
-                // ❌ Erro devolvido pelo servidor em JSON
-                const detalhe = data.mensagem || 'Erro desconhecido.';
-                mostrarErroInline('❌ ' + detalhe);
-                // Mostrar debug na consola para diagnóstico
+                mostrarErroInline('❌ ' + (data.mensagem || 'Erro desconhecido.'));
                 if (data.debug) {
                     console.group('🔍 Debug — dados recebidos pelo servidor');
                     console.table(data.debug);
@@ -725,15 +621,80 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     });
 
+    // ── Ping: separa "servidor/rede em baixo" de "problema com o ficheiro" ────
+    async function pingServidor() {
+        const ctrl  = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 20000);
+        let resp;
+        try {
+            resp = await fetch('upload_cloudinary.php?ping=1&_=' + Date.now(), {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: ctrl.signal,
+            });
+        } catch (err) {
+            throw new Error(
+                'Não foi possível contactar o servidor (' +
+                (err.name === 'AbortError' ? 'sem resposta em 20s — o Render pode estar a acordar, tente de novo' : err.message) +
+                '). Isto é um problema de rede ou do servidor, não do ficheiro.'
+            );
+        } finally {
+            clearTimeout(timer);
+        }
+
+        let data = null;
+        try { data = await resp.json(); } catch (_) {}
+
+        if (resp.status === 401 || (data && data.sessao_expirada)) {
+            throw new Error('Sessão expirada. Faça login novamente e repita o envio.');
+        }
+        if (!resp.ok || !data || !data.ok) {
+            throw new Error(`O servidor respondeu com erro (HTTP ${resp.status}) ao testar o upload.`);
+        }
+        if (data.tem_master_key === false) {
+            throw new Error('Servidor sem CRYPTO_MASTER_KEY configurada (variável de ambiente no Render).');
+        }
+        if (data.tem_cloudinary_env === false) {
+            throw new Error('Servidor sem variáveis CLOUDINARY_* configuradas (variáveis de ambiente no Render).');
+        }
+        console.info('Ping OK:', data);
+    }
+
+    // ── Copia o ficheiro para memória (Blob independente do original) ────────
+    async function copiarParaMemoria(file) {
+        try {
+            const buf = await file.arrayBuffer();
+            return new Blob([buf], { type: file.type || 'application/octet-stream' });
+        } catch (err) {
+            console.warn('Não foi possível copiar para memória, a usar o ficheiro original:', err);
+            return file;
+        }
+    }
+
+    // ── Upload com 1 nova tentativa automática em falhas de rede ─────────────
+    async function uploadComRetry(blob, nome, tipo, suffix) {
+        try {
+            return await uploadComProgresso(blob, nome, tipo, suffix);
+        } catch (err) {
+            if (!err.redeFalhou) throw err;
+            console.warn('Falha de rede, a tentar novamente em 2s…', err);
+            resetOverlayBar(suffix);
+            await new Promise(r => setTimeout(r, 2000));
+            return await uploadComProgresso(blob, nome, tipo, suffix);
+        }
+    }
+
     // ── Upload com barra de progresso ─────────────────────────────────────────
-    function uploadComProgresso(file, tipo, suffix) {
+    function uploadComProgresso(blob, nome, tipo, suffix) {
         return new Promise((resolve, reject) => {
             const fd = new FormData();
-            fd.append('arquivo', file);
+            fd.append('arquivo', blob, nome);
             fd.append('tipo', tipo);
 
             const xhr     = new XMLHttpRequest();
             const started = Date.now();
+
+            xhr.timeout = 10 * 60 * 1000; // 10 minutos
 
             xhr.upload.onprogress = function (e) {
                 if (!e.lengthComputable) return;
@@ -743,41 +704,50 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 updateBar(suffix, pct, e.loaded, e.total, speed);
             };
 
+            xhr.onload = function () {
+                let data = null;
+                try { data = JSON.parse(xhr.responseText); } catch (_) {}
 
-    xhr.onload = function () {
-        if (xhr.status !== 200) {
-            reject(new Error(`Erro HTTP ${xhr.status} no upload do ficheiro.`));
-            return;
-        }
-        let data;
-        try {
-            data = JSON.parse(xhr.responseText);
-        } catch (_) {
-            reject(new Error('Resposta inválida do servidor de upload (não é JSON).'));
-            return;
-        }
-        if (data.erro) {
-            reject(new Error(data.erro));
-            return;
-        }
-        if (!data.public_id || !data.iv || !data.key_enc) {
-            reject(new Error('O servidor de upload não devolveu os dados de encriptação esperados.'));
-            return;
-        }
-    updateBar(suffix, 100, file.size, file.size, 0);
-    resolve({
-        public_id: data.public_id,
-        iv:        data.iv,
-        key_enc:   data.key_enc,
-        mime:      data.mime,
-        tamanho:   data.tamanho,
-    });
-};
+                if (data && data.erro) {
+                    reject(new Error(data.erro));
+                    return;
+                }
+                if (xhr.status !== 200) {
+                    reject(new Error(`Erro HTTP ${xhr.status} no upload do ficheiro.`));
+                    return;
+                }
+                if (!data) {
+                    reject(new Error('Resposta inválida do servidor de upload (não é JSON).'));
+                    return;
+                }
+                if (!data.public_id || !data.iv || !data.key_enc) {
+                    reject(new Error('O servidor de upload não devolveu os dados de encriptação esperados.'));
+                    return;
+                }
+                updateBar(suffix, 100, blob.size, blob.size, 0);
+                resolve({
+                    public_id: data.public_id,
+                    iv:        data.iv,
+                    key_enc:   data.key_enc,
+                    mime:      data.mime,
+                    tamanho:   data.tamanho,
+                });
+            };
 
-            xhr.onerror   = () => reject(new Error('Erro de rede durante o upload.'));
-            xhr.ontimeout = () => reject(new Error('Timeout: o upload demorou demasiado.'));
+            xhr.onerror = () => {
+                const seg = Math.round((Date.now() - started) / 1000);
+                const err = new Error(
+                    `Erro de rede durante o upload (readyState=${xhr.readyState}, status=${xhr.status}, ${seg}s, ` +
+                    `${formatBytes(blob.size)}). Se aparecer logo, volte a escolher o ficheiro e tente de novo.`
+                );
+                err.redeFalhou = true;
+                reject(err);
+            };
+            xhr.ontimeout = () => reject(new Error('Timeout: o upload demorou mais de 10 minutos.'));
+            xhr.onabort   = () => reject(new Error('Upload cancelado.'));
 
             xhr.open('POST', 'upload_cloudinary.php', true);
+            xhr.withCredentials = true;
             xhr.send(fd);
         });
     }
@@ -811,13 +781,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         document.getElementById('overlaySpeed' + suffix).textContent = '';
     }
 
-    function mostrarErroInline(texto) {
-        _mostrarMensagem(texto, 'error');
-    }
-
-    function mostrarSucessoInline(texto) {
-        _mostrarMensagem(texto, 'success');
-    }
+    function mostrarErroInline(texto)   { _mostrarMensagem(texto, 'error'); }
+    function mostrarSucessoInline(texto) { _mostrarMensagem(texto, 'success'); }
 
     function _mostrarMensagem(texto, tipo) {
         const existente = document.querySelector('.mensagem');
