@@ -1581,7 +1581,7 @@ $mensagem_telegram = rawurlencode(
     "👁 Views: " . number_format((int)$v['visualizacoes']) . "\n" .
     "📌 Status: Available\n\n" .
     "📝 Description:\n" . $descricaoVideo . "\n\n" .
-    "I have paid / I want to proceed with payment. Please send me the access details."
+    "I'd like to buy this video but I need some help. Could you assist me?"
 );
 
 $telegramBase = rtrim($TELEGRAM_LINK, '/');
@@ -1589,9 +1589,7 @@ $link_telegram = $telegramBase . "?text=" . $mensagem_telegram;
 
 // Versão segura para usar dentro do JavaScript
 $link_telegram_js = json_encode($link_telegram, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-$nome_video_js    = json_encode($v['nome_video'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-
-
+$nome_video_js    = json_encode($v['nome_video'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG);
                 ?>
 
                 <article class="video-card">
@@ -1696,15 +1694,15 @@ $nome_video_js    = json_encode($v['nome_video'], JSON_UNESCAPED_SLASHES | JSON_
 </button>
                             </div>
 
-<!-- <a
+<a
     href="<?= htmlspecialchars($link_telegram) ?>"
     target="_blank"
     rel="noopener"
     class="action-btn btn-message"
->a
-    <i class="fas fa-paper-plane"></i>
-    Send Message
-</a> -->
+>
+    <i class="fab fa-telegram"></i>
+    Need help? Message us
+</a>
                         </div>
                     </div>
                 </article>
@@ -1754,6 +1752,14 @@ $nome_video_js    = json_encode($v['nome_video'], JSON_UNESCAPED_SLASHES | JSON_
         </div>
 
         <div id="paypal-button-container"></div>
+        
+        <div style="margin-top:14px;text-align:center;font-size:0.86rem;color:var(--muted);">
+    Having trouble paying?
+    <a id="pm-help-link" href="#" target="_blank" rel="noopener"
+       style="color:var(--telegram);font-weight:800;text-decoration:none;">
+        <i class="fab fa-telegram"></i> Talk to us on Telegram
+    </a>
+</div>
 
         <div id="paypal-error-msg">
             <i class="fas fa-circle-exclamation"></i>
@@ -1772,6 +1778,7 @@ let telegramAfterPayment = null;
 
 function abrirPayPal(idVideo, nomeVideo, preco, telegramLink) {
     telegramAfterPayment = telegramLink;
+document.getElementById('pm-help-link').href = telegramLink;
 
     document.getElementById('pm-video-name').textContent = nomeVideo;
     document.getElementById('pm-price').textContent = '$' + parseFloat(preco).toFixed(2);
@@ -1789,7 +1796,7 @@ function abrirPayPal(idVideo, nomeVideo, preco, telegramLink) {
 
     if (typeof paypal === 'undefined') {
         document.getElementById('paypal-error-msg').innerHTML =
-            '<i class="fas fa-circle-exclamation"></i> PayPal is unavailable. Please use Send Message.';
+            '<i class="fas fa-circle-exclamation"></i> PayPal is unavailable. Please use the "Need help? Message us" button.';
         document.getElementById('paypal-error-msg').style.display = 'block';
         return;
     }
@@ -1884,6 +1891,8 @@ window.addEventListener('DOMContentLoaded', function () {
         alert('Payment failed. Please try again or contact support.');
     } else if (payment === 'error') {
         alert('A technical error occurred. Please try again.');
+    } else if (payment === 'pending') {
+        alert('Your payment is pending confirmation by PayPal. Please contact support.');
     }
 });
 
