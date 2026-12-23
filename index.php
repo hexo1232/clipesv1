@@ -1541,6 +1541,8 @@ body {
         </div>
     </section>
 
+    <?php include "lista_precos.php"; ?>
+
     <!-- ── COLLECTION ── -->
     <section id="collection">
         <div class="rail-header">
