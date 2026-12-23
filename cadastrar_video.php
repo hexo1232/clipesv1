@@ -515,7 +515,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // ════════════════════════════════════════════════════════
     //  DROP ZONES — pré-visualização local dos ficheiros
     // ════════════════════════════════════════════════════════
-    setupDropZone('dropZonePrevia', 'video_previa',    'fileNamePrevia', 'previewPrevia', 'video');
+    // Ecrã tátil (telemóvel/tablet): sem filtro, o Android abre o gestor de ficheiros
+if (window.matchMedia('(pointer: coarse)').matches) {
+    document.getElementById('video_previa').removeAttribute('accept');
+    document.getElementById('imagem_destaque').removeAttribute('accept');
+}
+    
+  setupDropZone('dropZonePrevia', 'video_previa',    'fileNamePrevia', 'previewPrevia', 'video');
     setupDropZone('dropZoneImagem', 'imagem_destaque', 'fileNameImagem', 'previewImagem', 'image');
 
     function setupDropZone(dropZoneId, inputId, fileNameId, previewId, type) {
@@ -540,8 +546,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         });
     }
 
-    function handleFile(file, nameEl, previewEl, type) {
-        nameEl.textContent = `Arquivo: ${file.name} (${formatBytes(file.size)})`;
+function handleFile(file, nameEl, previewEl, type) {
+    const prefixo = type === 'video' ? 'video/' : 'image/';
+    const extOk   = type === 'video' ? /\.(mp4|webm|ogg|ogv)$/i : /\.(jpe?g|png|webp)$/i;
+    if (!file.type.startsWith(prefixo) && !extOk.test(file.name)) {
+        nameEl.textContent  = type === 'video'
+            ? '❌ Escolha um ficheiro de vídeo (MP4, WebM ou OGG).'
+            : '❌ Escolha uma imagem (JPG, PNG ou WebP).';
+        previewEl.innerHTML = '';
+        document.getElementById(type === 'video' ? 'video_previa' : 'imagem_destaque').value = '';
+        return;
+    }
+    nameEl.textContent = `Arquivo: ${file.name} (${formatBytes(file.size)})`;
         previewEl.innerHTML = '';
         const suffix = type === 'video' ? 'Previa' : 'Imagem';
         showLocalReadProgress(file, suffix);
