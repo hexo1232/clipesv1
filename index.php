@@ -1342,7 +1342,7 @@ body {
         <i class="fas fa-user-shield"></i>
         <span>
             <strong>No account required</strong>
-            Browse previews freely. To buy, send a message and receive fast support.
+                        Browse previews freely. To buy, tap "Buy on Telegram" on any video.
         </span>
     </div>
 </div>
@@ -1548,7 +1548,7 @@ body {
         <div class="rail-header">
             <div class="rail-title">
                 <h2>Trending Now</h2>
-                <p>Premium previews available. Send a message to complete your purchase.</p>
+                <p>Premium previews available. Tap "Buy on Telegram" to complete your purchase.</p>
             </div>
 
             <div class="count-pill">
@@ -1583,7 +1583,7 @@ $mensagem_telegram = rawurlencode(
     "👁 Views: " . number_format((int)$v['visualizacoes']) . "\n" .
     "📌 Status: Available\n\n" .
     "📝 Description:\n" . $descricaoVideo . "\n\n" .
-    "I'd like to buy this video but I need some help. Could you assist me?"
+    "I'd like to buy this video. Could you send me the payment details?"
 );
 
 $telegramBase = rtrim($TELEGRAM_LINK, '/');
@@ -1702,10 +1702,10 @@ $nome_video_js    = json_encode($v['nome_video'], JSON_UNESCAPED_SLASHES | JSON_
     href="<?= htmlspecialchars($link_telegram) ?>"
     target="_blank"
     rel="noopener"
-    class="action-btn btn-message"
+    class="action-btn btn-telegram"
 >
     <i class="fab fa-telegram"></i>
-    Need help? Message us
+    Buy on Telegram
 </a>
                         </div>
                     </div>
@@ -1800,7 +1800,7 @@ document.getElementById('pm-help-link').href = telegramLink;
 
     if (typeof paypal === 'undefined') {
         document.getElementById('paypal-error-msg').innerHTML =
-            '<i class="fas fa-circle-exclamation"></i> PayPal is unavailable. Please use the "Need help? Message us" button.';
+'<i class="fas fa-circle-exclamation"></i> PayPal is unavailable. Please use the "Buy on Telegram" button.';
         document.getElementById('paypal-error-msg').style.display = 'block';
         return;
     }
