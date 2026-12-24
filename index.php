@@ -129,7 +129,7 @@ $videoDestaque = !empty($videos) ? $videos[0] : null;
 
 <link rel="stylesheet" href="css/basico.css">
 
-<?php if (!empty($paypal_client_id)): ?>
+<?php if (false && !empty($paypal_client_id)): ?>
     <script src="https://www.paypal.com/sdk/js?client-id=<?= htmlspecialchars($paypal_client_id) ?>&currency=USD"></script>
 <?php endif; ?>
 
@@ -942,7 +942,7 @@ body {
 
 .action-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 10px;
 }
 
@@ -1678,6 +1678,7 @@ $nome_video_js    = json_encode($v['nome_video'], JSON_UNESCAPED_SLASHES | JSON_
     <i class="fas fa-play"></i> Preview
 </button>
 
+<?php /*
 <button
     type="button"
     class="action-btn btn-buy"
@@ -1694,6 +1695,7 @@ $nome_video_js    = json_encode($v['nome_video'], JSON_UNESCAPED_SLASHES | JSON_
         <small>$<?= number_format((float)$v['preco'], 2) ?></small>
     </span>
 </button>
+*/ ?>
                             </div>
 
 <a
