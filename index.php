@@ -2,6 +2,7 @@
 // index.php
 $paypal_client_id = getenv('PAYPAL_CLIENT_ID');
 $TELEGRAM_LINK = getenv('TELEGRAM_LINK') ?: "https://t.me/";
+$TELEGRAM_BOT_LINK = getenv('TELEGRAM_BOT_LINK') ?: "";
 
 include "verifica_login_opcional.php";
 include "conexao.php";
@@ -1587,7 +1588,7 @@ $mensagem_telegram = rawurlencode(
 );
 
 $telegramBase = rtrim($TELEGRAM_LINK, '/');
-$link_telegram = $telegramBase . "?text=" . $mensagem_telegram;
+$link_telegram = $TELEGRAM_BOT_LINK ? $TELEGRAM_BOT_LINK . "&video=" . rawurlencode($v['nome_video']) . "&preco=" . number_format((float)$v['preco'], 2, '.', '') : $telegramBase . "?text=" . $mensagem_telegram;
 
 // Versão segura para usar dentro do JavaScript
 $link_telegram_js = json_encode($link_telegram, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
